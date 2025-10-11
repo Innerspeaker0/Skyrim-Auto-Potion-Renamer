@@ -22,12 +22,24 @@ This is usually at the start (e.g. "Potent" Poison of...) or before the adjectiv
 
 ## Descriptors
 Descriptors tell the mod what to name potions as their effectiveness increase. These can be defined in either the user settings file or individual potion files, but definitions in user settings are given priority.
-Inside a "descriptor" field, descriptors are defined as arrays of strings from least powerful (e.g. "Weak") to most powerful (e.g. "Potent").
+Inside a "descriptor" field, descriptor levels are defined as arrays of strings from least powerful (e.g. "Weak") to most powerful (e.g. "Potent").
 - Descriptors should be first-letter-capitalized and not have any leading or trailing whitespace.
 - An empty descriptor should be defined as `""`. Any required spaces are inserted by the code.
 - Descriptors can be defined in `UserSettings.json` and/or potion files.
 - Descriptors in `UserSettings.json` take priority over those defined elsewhere
 - Descriptors will not be used if UseRomanNumerals is set to True
+- Descriptors may also include a "default" value which will be used if useRomanNumerals is enabled
+#### Descriptor without a default value
+```
+"potionName": [ "Potion", "Draught", "Solution", "Philter", "Elixir" ]
+```
+#### Descriptor with a default value
+```
+"potionName": {
+	"levels": [ "Potion", "Draught", "Solution", "Philter", "Elixir" ],
+	"default": "Potion"
+}
+```
 
 ## Effect Potencies
 Effect potencies are specified in a potion file by dictionaries in the form: 

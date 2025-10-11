@@ -47,7 +47,7 @@ namespace Settings {
 
             // Read potion definitions
             if (!root["potions"] || !root["potions"].isArray()) {
-                logger::error("Failed to read \"potions\" option");
+                logger::warn("Failed to read \"potions\" option");
             } else if (root["potions"].size() > MAX_POTIONS) {
                 logger::error("Failed to read \"potions\" option - exceeded maximum");
             } else {
@@ -106,13 +106,13 @@ namespace Settings {
             DescriptorFormat format;
             std::string name = "ERRORNAME";
             int parsedIDs[MAX_EFFECTS] = {};
-            int effectCount = 0;
+            uint8_t effectCount = 0;
 
             // Read name
             if (potion["name"].isString()) {
                 name = potion["name"].asString();
-                int open = std::count(name.begin(), name.end(), '{');
-                int close = std::count(name.begin(), name.end(), '}');
+                uint64_t open = std::count(name.begin(), name.end(), '{');
+                uint64_t close = std::count(name.begin(), name.end(), '}');
                 if (open != close || open > 1 || (open > 0 && name.at(name.find('{') + 1) != '}')) {
                     // Check for names that cannot be formatted correctly (and would cause a crash if used)
                     logger::error(
@@ -144,7 +144,7 @@ namespace Settings {
                     continue;
                 }
                 bool problemLoadingEffects = false;
-                for (int i = 0; i < effectCount; i++) {
+                for (uint8_t i = 0; i < effectCount; i++) {
                     RE::TESForm* form = nullptr;
                     const std::string id = effectFormIDs[i].asString();
                     // Load FormIDs in the form "Plugin.esp|BEEF0" or editor IDs in the form "AlchResistFrost"
@@ -190,6 +190,7 @@ namespace Settings {
                     potionDescriptorIndex = descriptorNameMap[descriptorName];
                 } else {  // We have found a potion defined before the descriptor it is referencing
                     descriptors.push_back({});
+                    defaultDescriptors.push_back("");
                     potionDescriptorIndex = descriptorIndex;
                     descriptorNameMap[potion["descriptor"].asString()] = descriptorIndex++;
                 }
@@ -231,12 +232,12 @@ namespace Settings {
             const auto& potency = effectsRoot[potencyName];
             if (potency.isMember("min") && potency.isMember("max")) {
                 if (potency["min"].isNumeric() && potency["max"].isNumeric()) {
-                    std::map<std::string, float> innerMap = {};
-                    innerMap["min"] = potency["min"].asFloat();
-                    innerMap["max"] = potency["max"].asFloat();
-                    potencies[potencyName] = innerMap;
-                    logger::info("Loaded \"{}\" with min potency {} and max potency {}", potencyName, innerMap["min"],
-                                 innerMap["max"]);
+                    Potency potencyValues = {};
+                    potencyValues.min = potency["min"].asFloat();
+                    potencyValues.max = potency["max"].asFloat();
+                    potencies[potencyName] = potencyValues;
+                    logger::info("Loaded \"{}\" with min potency {} and max potency {}", potencyName, 
+                        potencyValues.min, potencyValues.max);
                 } else {
                     logger::warn("\"{}\" did not have numeric min/max values, skipping", potencyName);
                     continue;
@@ -254,17 +255,35 @@ namespace Settings {
         logger::trace("Reading descriptors...");
         for (const auto& categoryName : descriptorsRoot.getMemberNames()) {
             RE::BSTArray<std::string> categoryDescriptors = {};
-            for (const auto& descriptor : descriptorsRoot[categoryName]) {
-                categoryDescriptors.push_back(descriptor.asString());
+            std::string categoryDefault = "";
+            if (descriptorsRoot[categoryName].isArray()) { // The descriptor has no default string
+                for (const auto& descriptor : descriptorsRoot[categoryName]) {
+                    categoryDescriptors.push_back(descriptor.asString());
+                }
+            } else { // The descriptor should have levels and, optionally, a default string
+                if (descriptorsRoot[categoryName]["levels"]) {
+                    for (const auto& descriptor : descriptorsRoot[categoryName]["levels"]) {
+                        categoryDescriptors.push_back(descriptor.asString());
+                    }
+                } else {
+                    logger::error("Descriptor \"{}\" did not have \"levels\" field, ignoring", categoryName);
+                    continue;
+                }
+                if (descriptorsRoot[categoryName]["default"]) {
+                    categoryDefault = descriptorsRoot[categoryName]["default"].asString();
+                    logger::info("Default name for \"{}\" descriptor: {}", categoryName, categoryDefault);
+                }
             }
             if (!descriptorNameMap.contains(categoryName)) {
                 // Add new descriptor category
                 descriptors.push_back(categoryDescriptors);
+                defaultDescriptors.push_back(categoryDefault);
                 descriptorNameMap[categoryName] = descriptorIndex++;
                 logger::info("Read descriptor category \"{}\"", categoryName);
             } else if (descriptors[descriptorNameMap[categoryName]].size() == 0) { 
-                // Descriptor category name has been inferred from potion defintion
+                // Descriptor category has been inferred from potion defintion
                 descriptors[descriptorNameMap[categoryName]] = categoryDescriptors;
+                defaultDescriptors[descriptorNameMap[categoryName]] = categoryDefault;
                 logger::info("Filled descriptor category \"{}\"", categoryName);
             } else {  
                 // Otherwise, do nothing so that the first definition loaded (from UserSettings.json) takes priority

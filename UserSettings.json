@@ -3,7 +3,10 @@
   "descriptors": {
       "potionMag": [ "Minor", "", "Plentiful", "Copious", "Extreme" ],
       "potionDur": [ "Brief", "", "Extended", "Enduring", "Prolonged" ],
-      "potionName": [ "Potion", "Draught", "Solution", "Philter", "Elixir" ],
+      "potionName": {
+        "levels": [ "Potion", "Draught", "Solution", "Philter", "Elixir" ],
+        "default": "Potion"
+      },
       "poison": [ "Weak", "", "Potent", "Virulent", "Deadly" ]
     }
   }

@@ -35,11 +35,18 @@ namespace Hooks {
         // Numerals and descriptors are placed in different positions
         if (settings->useRomanNumerals) {
             const char* numeral = romanNumerals[(int)(potency * 19)];
-            const char* space = format == DFormat::Both ? " " : "";
-            return std::vformat(inputName, std::make_format_args(space)) + " "s + (std::string)numeral;
+            std::string descriptor{};
+            if (descriptorCategory == -1 || settings->defaultDescriptors[descriptorCategory].length() == 0) {
+                descriptor = format == DFormat::Both ? " " : "";
+            } else {
+                std::string name = settings->defaultDescriptors[descriptorCategory];
+                descriptor =
+                    ((format == DFormat::Before) ? " " + name : 
+                    ((format == DFormat::After)  ? name + " " 
+                                                 : " " + name + " "));
+            }
+            return std::vformat(inputName, std::make_format_args(descriptor)) + " "s + (std::string)numeral;
         } else {
-            
-
             if (descriptorCategory == -1 || settings->descriptors[descriptorCategory].size() == 0) {
                 return format == DFormat::Both ? std::vformat(inputName, std::make_format_args(" "))
                                                : std::vformat(inputName, std::make_format_args(""));
@@ -102,8 +109,8 @@ namespace Hooks {
         if (potencyMap.contains(name = Utils::GetFormEditorID(costliestEffect.baseEffect)) ||
             potencyMap.contains(name = costliestEffect.baseEffect->GetName())) {
             // We guarantee that every potencyMap entry has min and max during parsing
-            workingMin = potencyMap[name]["min"];
-            workingMax = potencyMap[name]["max"];
+            workingMin = potencyMap[name].min;
+            workingMax = potencyMap[name].max;
         } else {
             logger::warn("Did not find potency entry for {} [{}]", name, Utils::GetFormEditorID(costliestEffect.baseEffect));
         }
