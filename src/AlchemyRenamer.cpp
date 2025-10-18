@@ -112,7 +112,7 @@ namespace Hooks {
             workingMin = potencyMap[name].min;
             workingMax = potencyMap[name].max;
         } else {
-            logger::warn("Did not find potency entry for {} [{}]", name, Utils::GetFormEditorID(costliestEffect.baseEffect));
+            logger::trace("Did not find potency entry for {} [{}]", name, Utils::GetFormEditorID(costliestEffect.baseEffect));
         }
 
         using EffectFlag = RE::EffectSetting::EffectSettingData::Flag;
